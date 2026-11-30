@@ -1,24 +1,12 @@
 import React from 'react';
+import MaterialIcon from './MaterialIcon';
+import { orderedMaterials } from '../data';
 
-const MATERIAL_ICONS = {
-  blueprint: "blueprint.png",
-  report: "report.png",
-  catapult: "catapult.png",
-  gunMat: "gun.png",
-  airMat: "air.png",
-  armMat: "arm.png",
-  devMat: "dev.png",
-  torch: "torch.png",
-  boiler: "boiler.png",
-  osmat: "os.png",
-  screw: "screw.png",
-  arsenal: "arsenal.png"
-};
-
-export default function H2C({ 
-  id,           
-  groups,       
-  masterShips,  
+export default function H2C({
+  id,
+  groups,
+  masterShips,
+  items,
   userData,     
   language,     
   stats,        
@@ -76,15 +64,12 @@ export default function H2C({
 
           {/* 아랫줄: 자재 아이콘 */}
           <div className="flex items-center gap-3 overflow-hidden">
-            {Object.entries(ship.materials).map(([key, count]) => {
-              if (count <= 0) return null;
-              return (
-                <div key={key} className="flex items-center gap-1 flex-shrink-0">
-                  <img src={`${import.meta.env.BASE_URL}items/${MATERIAL_ICONS[key]}`} className="w-6 h-6 object-contain" alt={key} />
-                  <span className="text-[13px] font-bold text-[#374151] font-mono leading-none">{count}</span>
-                </div>
-              );
-            })}
+            {orderedMaterials(ship, items).map(({ item, count }) => (
+              <div key={item.id} className="flex items-center gap-1 flex-shrink-0">
+                <MaterialIcon item={item} language={language} />
+                <span className="text-[13px] font-bold text-[#374151] font-mono leading-none">{count}</span>
+              </div>
+            ))}
           </div>
         </div>
         
@@ -147,9 +132,12 @@ export default function H2C({
           </div>
           
           <div className="flex gap-6 text-base font-bold bg-[#f9fafb] px-6 py-3 rounded-lg border border-[#e5e7eb]">
-             <div className="flex items-center gap-2"><img src={`${import.meta.env.BASE_URL}items/blueprint.png`} className="w-6 h-6 object-contain"/> <span className="text-[#1d4ed8] text-xl">{stats.bp}</span></div>
-             <div className="flex items-center gap-2"><img src={`${import.meta.env.BASE_URL}items/report.png`} className="w-6 h-6 object-contain"/> <span className="text-[#c2410c] text-xl">{stats.report}</span></div>
-             {stats.catapult > 0 && <div className="flex items-center gap-2"><img src={`${import.meta.env.BASE_URL}items/catapult.png`} className="w-6 h-6 object-contain"/> <span className="text-[#7e22ce] text-xl">{stats.catapult}</span></div>}
+             {stats.map(({ item, total }) => (
+               <div key={item.id} className="flex items-center gap-2">
+                 <MaterialIcon item={item} language={language} />
+                 <span className="text-xl" style={{ color: item.color }}>{total}</span>
+               </div>
+             ))}
           </div>
         </div>
         

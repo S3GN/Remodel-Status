@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Settings, Globe, CheckSquare, Square, AlertCircle, Camera, Eye, EyeOff } from 'lucide-react';
 import { domToWebp } from 'modern-screenshot';
-import H2C from './components/h2c'; 
+import H2C from './components/h2c';
+import MaterialIcon from './components/MaterialIcon';
+import { loadData, orderedMaterials } from './data';
 
 const SHIP_GROUPS = [
   { title: "BB/BC", types: ["BB", "FBB", "BBV", "XBB"] },
@@ -47,25 +49,10 @@ const UI_TEXT = {
   }
 };
 
-const MATERIAL_ICONS = {
-  blueprint: "blueprint.png",
-  report: "report.png",
-  catapult: "catapult.png",
-  gunMat: "gun.png",
-  airMat: "air.png",
-  armMat: "arm.png",
-  devMat: "dev.png",
-  torch: "torch.png",
-  boiler: "boiler.png",
-  osmat: "os.png",
-  screw: "screw.png",
-  arsenal: "arsenal.png"
-};
-
 // ==================================================
 // 💎 함선 카드 컴포넌트 (디자인 유지 + Export 모드 지원)
 // ==================================================
-function ShipCard({ ship, userData, language, onToggleState, isExportMode = false }) {
+function ShipCard({ ship, items, userData, language, onToggleState, isExportMode = false }) {
   const displayName = ship.names[language] || ship.names.en;
   const imageFileName = ship.id;
   
@@ -122,28 +109,18 @@ function ShipCard({ ship, userData, language, onToggleState, isExportMode = fals
           
           {/* 자재 아이콘 영역 */}
           <div className="flex flex-wrap gap-4 items-center">
-            {Object.entries(ship.materials).map(([key, count]) => {
-              if (count <= 0) return null;
-
-              // 🔥 [핵심 자동 분기] 기존 파일명이면 public 경로를 쓰고, Vite 변수면 그대로 출력!
-              const iconData = MATERIAL_ICONS[key];
-              const imagePath = (typeof iconData === 'string' && iconData.endsWith('.png') && !iconData.includes('/'))
-                ? `${import.meta.env.BASE_URL}items/${iconData}`
-                : iconData;
-
-              return (
-                <div key={key} className="flex items-center gap-1.5">
-                  <img 
-                    src={imagePath} 
-                    className={`w-6 h-6 object-contain drop-shadow-sm ${isRemodelDone ? 'opacity-50' : ''}`} 
-                    alt={key} 
-                  />
-                  <span className={`text-lg ${isRemodelDone ? 'text-[#9ca3af]' : 'text-[#1f2937]'}`}>
-                    {count}
-                  </span>
-                </div>
-              );
-            })}
+            {orderedMaterials(ship, items).map(({ item, count }) => (
+              <div key={item.id} className="flex items-center gap-1.5">
+                <MaterialIcon
+                  item={item}
+                  language={language}
+                  className={`drop-shadow-sm ${isRemodelDone ? 'opacity-50' : ''}`}
+                />
+                <span className={`text-lg ${isRemodelDone ? 'text-[#9ca3af]' : 'text-[#1f2937]'}`}>
+                  {count}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -186,6 +163,7 @@ function ShipCard({ ship, userData, language, onToggleState, isExportMode = fals
 // ==================================================
 export default function KanColleBlueprintTable() {
   const [masterShips, setMasterShips] = useState([]);
+  const [items, setItems] = useState([]);
   const [userData, setUserData] = useState(() => {
     const saved = localStorage.getItem("kancolle_user_data_v8");
     return saved ? JSON.parse(saved) : {};
@@ -194,34 +172,12 @@ export default function KanColleBlueprintTable() {
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false); // 📸 필터 상태 추가
 
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/ships.csv`).then(res => res.text()).then(text => {
-      const lines = text.trim().split('\n');
-      const loadedShips = lines.map((line) => {
-        const cols = line.split(',').map(c => c.trim());
-        if (cols.length < 6) return null;
-        return {
-          id: cols[0],
-          names: { en: cols[1], jp: cols[2], kr: cols[3] },
-          type: cols[4],
-          remodelLevel: Number(cols[5]) || 0,
-          materials: {
-            blueprint: Number(cols[6]) || 0,
-            report: Number(cols[7]) || 0,
-            catapult: Number(cols[8]) || 0,
-            gunMat: Number(cols[9]) || 0,
-            airMat: Number(cols[10]) || 0,
-            armMat: Number(cols[11]) || 0,
-            devMat: Number(cols[12]) || 0,
-            torch: Number(cols[13]) || 0,
-            boiler: Number(cols[14]) || 0,
-            osmat: Number(cols[15]) || 0,
-            screw: Number(cols[16]) || 0,
-            arsenal: Number(cols[17]) || 0
-          }
-        };
-      }).filter(item => item !== null);
-      setMasterShips(loadedShips);
-    });
+    loadData()
+      .then(({ items, ships }) => {
+        setItems(items);
+        setMasterShips(ships);
+      })
+      .catch(err => console.error("Data load failed:", err));
   }, []);
 
   useEffect(() => {
@@ -242,15 +198,17 @@ export default function KanColleBlueprintTable() {
     }));
   };
 
+  // 상단 합계: items.csv에서 summary가 always(항상 표시) / nonzero(0보다 클 때만 표시)인 아이템
   const stats = useMemo(() => {
-     return masterShips
-      .filter(s => !userData[s.id]?.remodelDone)
-      .reduce((acc, curr) => ({
-        bp: acc.bp + curr.materials.blueprint,
-        report: acc.report + curr.materials.report,
-        catapult: acc.catapult + curr.materials.catapult
-      }), { bp: 0, report: 0, catapult: 0 });
-  }, [masterShips, userData]);
+    const remaining = masterShips.filter(s => !userData[s.id]?.remodelDone);
+    return items
+      .filter(it => it.summary === 'always' || it.summary === 'nonzero')
+      .map(it => ({
+        item: it,
+        total: remaining.reduce((sum, s) => sum + (s.materials[it.id] || 0), 0),
+      }))
+      .filter(({ item, total }) => item.summary === 'always' || total > 0);
+  }, [masterShips, items, userData]);
 
   // 📸 이미지 내보내기
   const handleExportImage = async () => {
@@ -287,6 +245,7 @@ export default function KanColleBlueprintTable() {
         id="export-target"
         groups={SHIP_GROUPS}
         masterShips={masterShips}
+        items={items}
         userData={userData}
         language={language}
         stats={stats}
@@ -362,24 +321,15 @@ export default function KanColleBlueprintTable() {
           
           <div className="flex items-center gap-4">
             <div className="flex gap-6 text-sm font-bold bg-gray-50 px-6 py-3 rounded-xl border border-gray-200">
-              <div className="flex items-center gap-2">
-                <img src={`${import.meta.env.BASE_URL}items/blueprint.png`} className="w-6 h-6 object-contain" alt="BP" />
-                <span className="text-blue-700 text-lg">{stats.bp}</span>
-              </div>
-              <div className="w-px bg-gray-300 h-5"></div>
-              <div className="flex items-center gap-2">
-                <img src={`${import.meta.env.BASE_URL}items/report.png`} className="w-6 h-6 object-contain" alt="Report" />
-                <span className="text-orange-700 text-lg">{stats.report}</span>
-              </div>
-              {stats.catapult > 0 && (
-                <>
-                  <div className="w-px bg-gray-300 h-5"></div>
+              {stats.map(({ item, total }, i) => (
+                <React.Fragment key={item.id}>
+                  {i > 0 && <div className="w-px bg-gray-300 h-5"></div>}
                   <div className="flex items-center gap-2">
-                    <img src={`${import.meta.env.BASE_URL}items/catapult.png`} className="w-6 h-6 object-contain" alt="Cat" />
-                    <span className="text-purple-700 text-lg">{stats.catapult}</span>
+                    <MaterialIcon item={item} language={language} />
+                    <span className="text-lg" style={{ color: item.color }}>{total}</span>
                   </div>
-                </>
-              )}
+                </React.Fragment>
+              ))}
             </div>
           </div>
         </div>
@@ -415,6 +365,7 @@ export default function KanColleBlueprintTable() {
                     <ShipCard 
                       key={ship.id} 
                       ship={ship}
+                      items={items}
                       language={language}
                       userData={userData[ship.id]}
                       onToggleState={toggleState}
