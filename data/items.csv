@@ -1,0 +1,16 @@
+id,icon,kr,jp,en,summary,color
+blueprint,blueprint.png,개장설계도,改装設計図,Blueprint,always,#1d4ed8
+report,report.png,전투상보,戦闘詳報,Action Report,always,#c2410c
+catapult,catapult.png,시제갑판캐터펄트,試製甲板カタパルト,Prototype Flight Deck Catapult,nonzero,#7e22ce
+gunMat,gun.png,신형포열병장자재,新型砲熕兵装資材,New Model Gun Mount Material,,
+airMat,air.png,신형항공병장자재,新型航空兵装資材,New Model Aerial Armament Material,,
+armMat,arm.png,신형병장자재,新型兵装資材,New Model Armament Material,,
+devMat,dev.png,개발자재,開発資材,Development Material,,
+torch,torch.png,고속건조재,高速建造材,Instant Construction,,
+boiler,boiler.png,신형고온고압증기관,新型高温高圧缶,New Model High Temperature High Pressure Boiler,,
+osmat,os.png,해외함최신기술,海外艦最新技術,Latest Overseas Warship Technology,,
+screw,screw.png,개수자재,改修資材,Improvement Material,,
+arsenal,arsenal.png,공창자원,工廠資源,arsenal,,
+skilledlookouts+10,skilledlookouts+10.png,숙련견시원★10,熟練見張員★10,Skilled Lookouts ★10
+21airradar+4,21airradar+4.png,21호대공전탐★4,21号対空電探★4,Type 21 Air Radar★4
+22surfaceradar+4,22surfaceradar+4.png,22호대수상전탐★4,22号対水上電探★4,Type 22 Surface Radar★4
